@@ -82,7 +82,7 @@ Therefore, an edge is characterized by:
     - **percentile_limit** (*optional*): the maximum number of points to be considered in the percentile interval
     - **percentile_bounds**: Percentiles used for sparse and dense intervals (logarithmic regression to compute percentile used between bounds)
     - **percentile_intervals**: Number of points to consider a sparse interval and dense intervals
-    - **selection**: a regression point selection criteria (*median*,*mean*,*max*,*min*)
+    - **selection**: a regression point selection criterion (*median*,*mean*,*max*,*min*)
     - **use_breakpoint** (only for *LinearEdge*): Use this option to calculate the edge
     considering only a portion of the space. In other words, for a dry edge, only points
     above the breakpoint are taken into account, and for a wet edge, only points below.
@@ -91,9 +91,9 @@ Therefore, an edge is characterized by:
     temperature increases when albedo increases for low albedo values (not necessarily
     linearly), and the mean temperature decreases when albedo increases for high albedo
     values (linearly). The break point occurs around 0.25 and 0.3. Once the option is
-    activated, the breakpoint is used to computed the edge. This option is disabled by default.
+    activated, the breakpoint is used to compute the edge. This option is disabled by default.
     - **use_extremum** (for *ThresholdLinearEdge*, *FlatLinearEdge* and *DoubleLinearEdge*),
-    if the option is activated, the extremum of the selected points is used during the edge computation. Otherwise, the break is estimated during the regression. This option is enable by default.
+    if the option is activated, the extremum of the selected points is used during the edge computation. Otherwise, the break is estimated during the regression. This option is enabled by default.
     - **slope_correction** (only for *LinearEdge*): If slope correction is enabled,
     the slope of a top edge cannot be positive and that of a bottom edge cannot be negative.
     This option is disabled by default.
@@ -102,7 +102,7 @@ Therefore, an edge is characterized by:
     - **percentile**: a percentile interval to considered for point selection
     - **percentile_limit** (*optional*): the maximum number of points to be considered in the percentile interval
     - **nb_points**: number of points to considered for point selection
-    - **selection**: a regression point selection criteria (*median*,*mean*,*max*,*min*)
+    - **selection**: a regression point selection criterion (*median*,*mean*,*max*,*min*)
 
 ### Examples
 

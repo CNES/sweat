@@ -314,4 +314,4 @@ Available states:
 - `2`: forward extrapolation
 - `3`: backward extrapolation
 - `6`: invalid
-- `7`: n odata
+- `7`: no data
