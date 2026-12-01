@@ -276,14 +276,28 @@ def run(
         flags_arr = np.ones_like(data[ETVar.LST.value].data, dtype=FLAGS_TYPE)
 
     # Run STIC main loop
-    le_arr, ef_arr, e_interception_arr, e_soil_arr, t_arr, converged_arr, _ = (
-        run_model(
-            data=data,
-            valid=valid_arr,
-            threshold=threshold,
-            nb_steps=nb_steps,
-            version=version,
-        )
+    (
+        le_arr,
+        _,
+        ef_arr,
+        e_interception_arr,
+        e_soil_arr,
+        t_arr,
+        _,
+        _,
+        _,
+        _,
+        _,
+        converged_arr,
+        _,
+        _,
+        _,
+    ) = run_model(
+        data=data,
+        valid=valid_arr,
+        threshold=threshold,
+        nb_steps=nb_steps,
+        version=version,
     )
     converged_arr = converged_arr.astype(np.int64)
     et_arr = compute_et_from_le(le_arr)

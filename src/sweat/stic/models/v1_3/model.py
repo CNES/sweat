@@ -254,8 +254,8 @@ def init_stic_model_pixel(
 
 @njit(
     [
-        Tuple((f32,) * 11 + (boolean,) * 2)(*(f32,) * 10, i64, boolean),
-        Tuple((f64,) * 11 + (boolean,) * 2)(*(f64,) * 10, i64, boolean),
+        Tuple((f32,) * 11 + (boolean,) * 4)(*(f32,) * 10, i64, boolean),
+        Tuple((f64,) * 11 + (boolean,) * 4)(*(f64,) * 10, i64, boolean),
     ],
     nogil=True,
     cache=True,
@@ -285,6 +285,8 @@ def run_stic_model_pixel(
     float,
     float,
     float,
+    bool,
+    bool,
     bool,
     bool,
 ]:
@@ -321,7 +323,7 @@ def run_stic_model_pixel(
 
     Returns
     -------
-    res: tuple[float]
+    res: tuple[float,..., bool,...]
         Output arrays
     """
     # 1. Compute psychrometrics
@@ -431,6 +433,8 @@ def run_stic_model_pixel(
     steps = 0
     converged = False
     t0d_old = t0d
+    extreme_e0 = False
+    extreme_t0d = False
 
     # Iteration step
     while le_error > threshold and steps < nb_steps:
@@ -454,10 +458,13 @@ def run_stic_model_pixel(
         e0 = e0star - d0
         if e0 < 0.0:
             e0 = es
+            extreme_e0 = True
         if e0 < ea:
             e0 = es
+            extreme_e0 = True
         if e0 > e0star:
             e0 = es
+            extreme_e0 = True
         if debug:
             print("e0 = ", e0)  # noqa T201
 
@@ -465,8 +472,10 @@ def run_stic_model_pixel(
         t0d = td + (PSYCHROMETRIC_CST * le_flux) / (rho * cp * g_aero * s1)
         if t0d < td:
             t0d = td
+            extreme_t0d = True
         if t0d > ts:
             t0d = t0d_old
+            extreme_t0d = True
         if debug:
             print("t0d = ", t0d)  # noqa T201
 
@@ -583,15 +592,17 @@ def run_stic_model_pixel(
         m,
         converged,
         is_stressed,
+        extreme_e0,
+        extreme_t0d,
     )
 
 
 @njit(
     [
-        Tuple((Array(f32, 2, "C"),) * 5 + (Array(i64, 2, "C"),) * 2)(
+        Tuple((Array(f32, 2, "C"),) * 11 + (Array(i64, 2, "C"),) * 4)(
             *(Array(f32, 2, "C"),) * 9, Array(i64, 2, "C"), f32, i64
         ),
-        Tuple((Array(f64, 2, "C"),) * 5 + (Array(i64, 2, "C"),) * 2)(
+        Tuple((Array(f64, 2, "C"),) * 11 + (Array(i64, 2, "C"),) * 4)(
             *(Array(f64, 2, "C"),) * 9, Array(i64, 2, "C"), f64, i64
         ),
     ],
@@ -612,15 +623,7 @@ def run_stic_model(
     valid: npt.NDArray,
     threshold: float,
     nb_steps: int,
-) -> tuple[
-    npt.NDArray,
-    npt.NDArray,
-    npt.NDArray,
-    npt.NDArray,
-    npt.NDArray,
-    npt.NDArray,
-    npt.NDArray,
-]:
+) -> tuple[npt.NDArray, ...]:
     """
     STIC model calculation function
 
@@ -662,30 +665,40 @@ def run_stic_model(
     # Output array creation
     shape = ts.shape
     le_arr = np.empty_like(ts)
+    h_arr = np.empty_like(ts)
     ef_arr = np.empty_like(ts)
     e_interception_arr = np.empty_like(ts)
     e_soil_arr = np.empty_like(ts)
     t_arr = np.empty_like(ts)
+    g_arr = np.empty_like(ts)
+    g_aero_arr = np.empty_like(ts)
+    g_surf_arr = np.empty_like(ts)
+    t0_arr = np.empty_like(ts)
+    m_arr = np.empty_like(ts)
     converged_arr = np.empty_like(ts, dtype=i64)
     stressed_arr = np.empty_like(ts, dtype=i64)
+    extreme_e0_arr = np.empty_like(ts, dtype=i64)
+    extreme_t0d_arr = np.empty_like(ts, dtype=i64)
     # Pixel loop
     for i in prange(shape[0]):
         for j in prange(shape[1]):
             if valid[i, j] == 1:
                 (
                     le_arr[i, j],
-                    _,
+                    h_arr[i, j],
                     ef_arr[i, j],
                     e_interception_arr[i, j],
                     e_soil_arr[i, j],
                     t_arr[i, j],
-                    _,
-                    _,
-                    _,
-                    _,
-                    _,
+                    g_arr[i, j],
+                    g_aero_arr[i, j],
+                    g_surf_arr[i, j],
+                    t0_arr[i, j],
+                    m_arr[i, j],
                     converged_arr[i, j],
                     stressed_arr[i, j],
+                    extreme_e0_arr[i, j],
+                    extreme_t0d_arr[i, j],
                 ) = run_stic_model_pixel(
                     ts[i, j],
                     ta[i, j],
@@ -703,30 +716,54 @@ def run_stic_model(
             else:
                 (
                     le_arr[i, j],
+                    h_arr[i, j],
                     ef_arr[i, j],
                     e_interception_arr[i, j],
                     e_soil_arr[i, j],
                     t_arr[i, j],
+                    g_arr[i, j],
+                    g_aero_arr[i, j],
+                    g_surf_arr[i, j],
+                    t0_arr[i, j],
+                    m_arr[i, j],
                     converged_arr[i, j],
                     stressed_arr[i, j],
+                    extreme_e0_arr[i, j],
+                    extreme_t0d_arr[i, j],
                 ) = (
                     np.nan,
                     np.nan,
                     np.nan,
                     np.nan,
                     np.nan,
+                    np.nan,
+                    np.nan,
+                    np.nan,
+                    np.nan,
+                    np.nan,
+                    np.nan,
+                    0,
+                    0,
                     0,
                     0,
                 )
 
     return (
         le_arr,
+        h_arr,
         ef_arr,
         e_interception_arr,
         e_soil_arr,
         t_arr,
+        g_arr,
+        g_aero_arr,
+        g_surf_arr,
+        t0_arr,
+        m_arr,
         converged_arr,
         stressed_arr,
+        extreme_e0_arr,
+        extreme_t0d_arr,
     )
 
 
@@ -750,7 +787,7 @@ def run_batch_stic_model(
 
     """
     n = data.shape[0]
-    out = np.empty((n, 13), dtype=data.dtype)
+    out = np.empty((n, 15), dtype=data.dtype)
 
     for i in prange(n):
         (
@@ -767,6 +804,8 @@ def run_batch_stic_model(
             m,
             converged,
             stressed,
+            extreme_e0,
+            extreme_t0d,
         ) = run_stic_model_pixel(
             ts=data[i, 0],
             ta=data[i, 1],
@@ -794,6 +833,8 @@ def run_batch_stic_model(
         out[i, 10] = m
         out[i, 11] = converged
         out[i, 12] = stressed
+        out[i, 13] = extreme_e0
+        out[i, 14] = extreme_t0d
 
     return out
 

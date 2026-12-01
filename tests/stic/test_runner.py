@@ -38,6 +38,8 @@ from sweat.stic.runner import (
         "t_expected",
         "converged_expected",
         "stressed_expected",
+        "e0_flags_expected",
+        "t0d_flags_expected",
     ),
     [
         pytest.param(
@@ -61,6 +63,9 @@ from sweat.stic.runner import (
             np.full((2, 2), 217.88, dtype=np.float32),
             np.full((2, 2), True, dtype=bool),
             np.full((2, 2), False, dtype=bool),
+            np.full((2, 2), False, dtype=bool),
+            np.full((2, 2), False, dtype=bool),
+            id="nominal case",
         ),
     ],
 )
@@ -85,6 +90,8 @@ def test_run_stic_model(
     t_expected,
     converged_expected,
     stressed_expected,
+    e0_flags_expected,
+    t0d_flags_expected,
 ) -> None:
     """
     Test runner for STIC model
@@ -107,7 +114,23 @@ def test_run_stic_model(
         },
         attrs={"description": "Test data"},
     )
-    le, ef, e_interception, e_soil, t, cv, st = run_model(
+    (
+        le,
+        _,
+        ef,
+        e_interception,
+        e_soil,
+        t,
+        _,
+        _,
+        _,
+        _,
+        _,
+        cv,
+        st,
+        e0_flags,
+        t0d_flags,
+    ) = run_model(
         data=data,
         valid=valid,
         threshold=threshold,
@@ -123,6 +146,8 @@ def test_run_stic_model(
     np.testing.assert_almost_equal(t, t_expected, decimal=2)
     np.testing.assert_equal(cv, converged_expected)
     np.testing.assert_equal(st, stressed_expected)
+    np.testing.assert_equal(e0_flags, e0_flags_expected)
+    np.testing.assert_equal(t0d_flags, t0d_flags_expected)
 
 
 @pytest.mark.unit
@@ -170,6 +195,7 @@ def test_run_stic_model(
             "1.3",
             241.79,
             0.49,
+            id="nominal case",
         ),
     ],
 )
@@ -194,7 +220,7 @@ def test_run_batch_model(
         version=version,
         mapping=True,
     )
-    assert res.shape == (1, 13)
+    assert res.shape == (1, 15)
     np.testing.assert_almost_equal(res[0, 0], le_expected, decimal=2)
     np.testing.assert_almost_equal(res[0, 2], ef_expected, decimal=2)
 
@@ -238,6 +264,7 @@ def test_run_batch_model(
             ),
             "1.3",
             241.776,
+            id="nominal case",
         ),
     ],
 )

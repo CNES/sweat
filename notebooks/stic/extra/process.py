@@ -95,6 +95,8 @@ def run_stic(df: pd.DataFrame, version: str) -> pd.DataFrame:
             "m": res[:, 10],
             "converged": res[:, 11],
             "stressed": res[:, 12],
+            "extreme_e0": res[:, 13],
+            "extreme_t0d": res[:, 14],
         }
     )
     output_df[["converged", "stressed"]] = output_df[
@@ -174,6 +176,8 @@ def init_stic(df: pd.DataFrame, version: str) -> pd.DataFrame:
     cols.append("name")
     output_df = pd.merge(left=output_df, right=df[cols], on=["date", "name"])
     output_df.attrs["label"] = f"STIC {version}"
+    output_df["extreme_e0"] = 0
+    output_df["extreme_t0d"] = 0
     return output_df
 
 

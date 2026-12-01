@@ -42,6 +42,8 @@ from sweat.stic.models.v1_4.model import (
         "t_expected",
         "converged_expected",
         "stressed_expected",
+        "e0_flags_expected",
+        "t0d_flags_expected",
     ),
     [
         pytest.param(
@@ -71,6 +73,9 @@ from sweat.stic.models.v1_4.model import (
             308.86,
             True,
             False,
+            False,
+            False,
+            id="nominal case",
         ),
     ],
 )
@@ -101,33 +106,49 @@ def test_run_stic_model_pixel(
     t_expected,
     converged_expected,
     stressed_expected,
+    e0_flags_expected,
+    t0d_flags_expected,
 ) -> None:
     """
     Test function for STIC model calculation function for a single pixel
     """
-    le, _, ef, e_interception, e_soil, t, _, _, _, _, _, converged, stressed = (
-        run_stic_model_pixel(
-            lst,
-            ta,
-            td,
-            rh,
-            fc,
-            lai,
-            rn,
-            ln,
-            nir,
-            swir,
-            vari_green,
-            gli,
-            ndvi,
-            gndvi,
-            msavi,
-            emis,
-            local_time,
-            threshold,
-            nb_steps,
-            debug=False,
-        )
+    (
+        le,
+        _,
+        ef,
+        e_interception,
+        e_soil,
+        t,
+        _,
+        _,
+        _,
+        _,
+        _,
+        converged,
+        stressed,
+        e0_flags,
+        t0d_flags,
+    ) = run_stic_model_pixel(
+        lst,
+        ta,
+        td,
+        rh,
+        fc,
+        lai,
+        rn,
+        ln,
+        nir,
+        swir,
+        vari_green,
+        gli,
+        ndvi,
+        gndvi,
+        msavi,
+        emis,
+        local_time,
+        threshold,
+        nb_steps,
+        debug=False,
     )
     np.testing.assert_almost_equal(le, le_expected, decimal=2)
     np.testing.assert_almost_equal(ef, ef_expected, decimal=2)
@@ -138,6 +159,8 @@ def test_run_stic_model_pixel(
     np.testing.assert_almost_equal(t, t_expected, decimal=2)
     np.testing.assert_equal(converged, converged_expected)
     np.testing.assert_equal(stressed, stressed_expected)
+    np.testing.assert_equal(e0_flags, e0_flags_expected)
+    np.testing.assert_equal(t0d_flags, t0d_flags_expected)
 
 
 @pytest.mark.unit
@@ -170,6 +193,8 @@ def test_run_stic_model_pixel(
         "t_expected",
         "converged_expected",
         "stressed_expected",
+        "e0_flags_expected",
+        "t0d_flags_expected",
     ),
     [
         pytest.param(
@@ -200,6 +225,9 @@ def test_run_stic_model_pixel(
             np.full((2, 2), 308.86, dtype=np.float32),
             np.full((2, 2), True, dtype=bool),
             np.full((2, 2), False, dtype=bool),
+            np.full((2, 2), False, dtype=bool),
+            np.full((2, 2), False, dtype=bool),
+            id="nominal case",
         ),
     ],
 )
@@ -231,11 +259,29 @@ def test_run_stic_model(
     t_expected,
     converged_expected,
     stressed_expected,
+    e0_flags_expected,
+    t0d_flags_expected,
 ) -> None:
     """
     Test function for STIC model calculation function (raster mode)
     """
-    le, ef, e_interception, e_soil, t, cv, st = run_stic_model(
+    (
+        le,
+        _,
+        ef,
+        e_interception,
+        e_soil,
+        t,
+        _,
+        _,
+        _,
+        _,
+        _,
+        cv,
+        st,
+        e0_flags,
+        t0d_flags,
+    ) = run_stic_model(
         lst,
         ta,
         td,
@@ -266,6 +312,8 @@ def test_run_stic_model(
     np.testing.assert_almost_equal(t, t_expected, decimal=2)
     np.testing.assert_equal(cv, converged_expected)
     np.testing.assert_equal(st, stressed_expected)
+    np.testing.assert_equal(e0_flags, e0_flags_expected)
+    np.testing.assert_equal(t0d_flags, t0d_flags_expected)
 
 
 @pytest.mark.unit
@@ -307,6 +355,7 @@ def test_run_stic_model(
             15,
             422.30,
             0.83,
+            id="nominal case",
         ),
     ],
 )
@@ -321,7 +370,7 @@ def test_run_batch_stic_model(
     Test function for STIC model calculation function (batch mode)
     """
     res = run_batch_stic_model(data, threshold, nb_steps, debug=False)
-    assert res.shape == (1, 13)
+    assert res.shape == (1, 15)
     np.testing.assert_almost_equal(res[0, 0], le_expected, decimal=2)
     np.testing.assert_almost_equal(res[0, 2], ef_expected, decimal=2)
 
@@ -359,6 +408,7 @@ def test_run_batch_stic_model(
                 dtype=np.float32,
             ),
             417.97,
+            id="nominal case",
         ),
     ],
 )
