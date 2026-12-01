@@ -28,7 +28,23 @@ def test_plot_rgb() -> None:
 
 
 @pytest.mark.functional
-def test_plot_band() -> None:
+@pytest.mark.parametrize(
+    ("prange", "percentile", "valid", "colormap"),
+    [
+        pytest.param(None, None, None, None, id="default"),
+        pytest.param([0.2, 0.7], None, None, None, id="prange"),
+        pytest.param(None, 0.2, None, None, id="percentile"),
+        pytest.param(
+            None,
+            None,
+            np.random.choice([0, 1], size=(10, 5), p=[0.2, 0.8]),
+            None,
+            id="valid",
+        ),
+        pytest.param(None, None, None, "viridis_r", id="colormap"),
+    ],
+)
+def test_plot_band(prange, percentile, valid, colormap) -> None:
     """
     Test function plot_band
     """
@@ -38,7 +54,13 @@ def test_plot_band() -> None:
         },
         coords={"x": np.arange(10), "y": np.arange(5)},
     )
-    pltn.plot_band(data, band="value", percentile=0.0)
+    pltn.plot_band(
+        data["value"],
+        prange=prange,
+        percentile=percentile,
+        valid=valid,
+        colormap=colormap,
+    )
 
 
 @pytest.mark.functional

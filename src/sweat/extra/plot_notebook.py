@@ -10,6 +10,7 @@ import numpy as np
 import numpy.typing as npt
 import xarray as xr
 from matplotlib.colors import ListedColormap
+from matplotlib.ticker import MaxNLocator
 
 from sweat.common.types import ETVar
 from sweat.evaspa.edge import Edge
@@ -45,23 +46,62 @@ def plot_rgb(data: xr.Dataset, bands: list[str] | None = None):
     plt.title("RGB")
 
 
-def plot_band(data: xr.Dataset, band: str, percentile: float = 0.0):
+def plot_band(
+    data: xr.DataArray,
+    prange: tuple[float, float] | None = None,
+    percentile: float = 0.0,
+    valid: xr.DataArray | None = None,
+    colormap: str = "rdylgn",
+    font_size: int = 16,
+):
     """
-    Plot specific band in a dataset
+    Plot data band
 
-    Parameters
-    ----------
-    data: xr.Dataset
-        Data
-    band: str
-        Band name
-    percentile: float
-        Percentile used for dynamic
+    Notes
+    -----
+    For colorbar, more colormap https://plotly.com/python/builtin-colorscales/
+
+    parameters:
+    -----------
+    data : xr.DataArray
+        the data to plot
+    range : tuple[float, float] | none
+        the min/max range for the color scale. if none, uses data min/max
+    valid : xr.DataArray | none
+        mask for valid data points
+    colormap : str
+        matplotlib colormap name (use "_r" for reverse)
+    font_size : int
+        font size for plot elements (default: 12)
     """
-    data[band].plot.imshow(  # type: ignore
-        vmin=data[band].quantile(percentile),
-        vmax=data[band].quantile(1 - percentile),
+    # set font size for all plot elements
+    plt.rcParams.update({"font.size": font_size})
+
+    vmin, vmax = (np.nanmin(data), np.nanmax(data))
+    if prange is not None:
+        vmin = prange[0]
+        vmax = prange[1]
+    elif range is None and percentile is not None:
+        vmin = data.quantile(percentile)
+        vmax = data.quantile(1 - percentile)
+
+    if valid is not None:
+        data = data.where(valid)
+
+    image = data.plot.imshow(
+        vmin=vmin,
+        vmax=vmax,
+        cmap=colormap,  # add colormap parameter
+        add_colorbar=True,
+        robust=True,
+        figsize=(8, 5),
     )
+    # configure x-axis ticks
+    ax = image.axes
+    ax.xaxis.set_major_locator(MaxNLocator(nbins=3))
+    ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
+
+    plt.tight_layout()  # adjust layout to prevent label overlap
 
 
 def plot_mask(data: xr.Dataset, mask: str, invert: bool = False):
