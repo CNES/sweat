@@ -425,8 +425,10 @@ def check_variability(
     t_median = np.nanmedian(t)
     if abs(t_median) < 1.0:
         t_median = 1.0
-    if ((np.nanmax(t) - np.nanmin(t)) / t_median) <= threshold:
-        value = (np.nanmax(t) - np.nanmin(t)) / t_median
+    if (
+        (np.nanmax(t - t_median) - np.nanmin(t - t_median)) / t_median
+    ) <= threshold:
+        value = (np.nanmax(t - t_median) - np.nanmin(t - t_median)) / t_median
         msg = f"Value = {value} / Threshold = {threshold}"
         logger.debug(msg)
         return False
