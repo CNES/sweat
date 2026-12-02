@@ -14,14 +14,15 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from pyproj import CRS
 from tqdm.autonotebook import tqdm
 
 from sweat.common import utils
 from sweat.common.flux import CST_SB, compute_et_from_le
+from sweat.common.solar import convert_to_local_time
 from sweat.stic.constant import KELVIN_CST, PSYCHROMETRIC_CST
 from sweat.stic.convert import (
     convert_kelvin_to_celsius,
-    convert_to_local_time,
     convert_to_rh,
 )
 from sweat.stic.models.functions import _tetens, compute_psychrometrics
@@ -238,7 +239,7 @@ def read_ameriflux_data(name: str) -> pd.DataFrame:
         # Compute EF
         df["ef"] = df["le"] / (df["h"] + df["le"])
         # Compute ET
-        df["et"] = df.apply(lambda x: compute_et_from_le(x["le"]), axis=1)
+        df["et"] = df.apply(lambda x: compute_et_from_le(x["le"]), axis=1)  # type: ignore
         # Compute solar net radiation
         df["srn"] = df["sw_in"] - df["sw_out"]
         # Compute dewpoint temperature
@@ -584,9 +585,10 @@ def read_fluxnet_hh_data(name: str) -> pd.DataFrame:
         df["ef"] = df["le"] / (df["h"] + df["le"])
         df["ef_closed"] = df["le_closed"] / (df["h_closed"] + df["le_closed"])
         # Compute ET
-        df["et"] = df.apply(lambda x: compute_et_from_le(x["le"]), axis=1)
+        df["et"] = df.apply(lambda x: compute_et_from_le(x["le"]), axis=1)  # type: ignore
         df["et_closed"] = df.apply(
-            lambda x: compute_et_from_le(x["le_closed"]), axis=1
+            lambda x: compute_et_from_le(x["le_closed"]),  # type: ignore
+            axis=1,
         )
         # Compute solar net radiation
         df["srn"] = df["sw_in"] - df["sw_out"]
@@ -787,14 +789,15 @@ def prepare_california_data(df: pd.DataFrame) -> pd.DataFrame:
     # ts, ta, td
     output_df = (
         df[["st_b10", "t2m", "d2m"]]
-        .apply(convert_kelvin_to_celsius)
+        .apply(convert_kelvin_to_celsius)  # type: ignore
         .rename(columns={"st_b10": "ts", "t2m": "ta", "d2m": "td"})
     )
     # emis
     output_df["emis"] = df["st_emis"]
     # rh
     output_df["rh"] = output_df[["ta", "td"]].apply(
-        lambda row: convert_to_rh(row["ta"], row["td"]), axis=1
+        lambda row: convert_to_rh(row["ta"], row["td"]),  # type: ignore
+        axis=1,
     )
     # fc
     output_df["fc"] = df["fcover"]
@@ -816,7 +819,7 @@ def prepare_california_data(df: pd.DataFrame) -> pd.DataFrame:
     output_df["srn"] = df["ssr"]
     # localtime
     output_df["local_time"] = df[["Landsat_overpass", "Lon", "Lat"]].apply(
-        lambda row: convert_to_local_time(
+        lambda row: convert_to_local_time(  # type: ignore
             date=dt.datetime.combine(
                 row["Landsat_overpass"].date(),
                 dt.time(hour=18, minute=45),
@@ -824,7 +827,7 @@ def prepare_california_data(df: pd.DataFrame) -> pd.DataFrame:
             ),
             y=row["Lat"],
             x=row["Lon"],
-            crs="epsg:4326",
+            crs=CRS("epsg:4326"),
         ),
         axis=1,
     )
@@ -1245,11 +1248,11 @@ def prepare_input_data(df: pd.DataFrame) -> pd.DataFrame:
     output_df["date (utc)"] = df["landsat_datetime_utc"].dt.tz_localize(dt.UTC)
     # local time
     output_df["local_time"] = output_df[["date (utc)", "lon", "lat"]].apply(
-        lambda row: convert_to_local_time(
+        lambda row: convert_to_local_time(  # type: ignore
             date=row["date (utc)"],
             y=row["lat"],
             x=row["lon"],
-            crs="epsg:4326",
+            crs=CRS("epsg:4326"),
         ),
         axis=1,
     )
@@ -1269,7 +1272,7 @@ def prepare_input_data(df: pd.DataFrame) -> pd.DataFrame:
     # LST (in Celsius)
     output_df["ts"] = (
         df[["LST_K"]]
-        .apply(convert_kelvin_to_celsius)
+        .apply(convert_kelvin_to_celsius)  # type: ignore
         .rename(columns={"LST_K": "ts"})
     )
     # fc

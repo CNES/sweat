@@ -7,11 +7,8 @@ used to prepare data for STIC model
 
 from __future__ import annotations
 
-import datetime as dt
-
 import numpy as np
 import numpy.typing as npt
-from pyproj import CRS, Transformer
 
 from sweat.stic.constant import KELVIN_CST
 
@@ -48,55 +45,6 @@ def convert_celsius_to_kelvin(lst: npt.ArrayLike) -> npt.NDArray:
         Temperature in Celsius
     """
     return np.array(lst) + KELVIN_CST
-
-
-def convert_to_local_time(
-    date: dt.datetime,
-    x: npt.ArrayLike,
-    y: npt.ArrayLike,
-    crs: CRS | None = None,
-) -> npt.NDArray:
-    """
-    Converting time from UTC to local solar time (in seconds)
-
-    Parameters
-    ----------
-    date: np.array_like
-        List of dates
-    x : np.array_like
-        X coordinate / Longitude (in degrees)
-    y : np.array_like
-        Y coordinate / Latitude (in degrees)
-    crs : pyproj.CRS
-        Coordinate Reference System
-
-    Returns
-    -------
-    local_time: np.array
-        Local solar time
-    """
-    # Convert to lat/lon
-    if crs is None:
-        crs = CRS(4326)
-    x_grid, y_grid = np.meshgrid(x, y)
-    if np.isscalar(x) and np.isscalar(y):
-        x_grid = x  # type: ignore
-        y_grid = y  # type: ignore
-    # Convert to lat/lon
-    transformer = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
-    # Apply transformation to the grid
-    lon, _ = transformer.transform(x_grid, y_grid)
-    # Time delta
-    time_delta = lon / 15.0
-    time_ls = (
-        float(date.hour)
-        + float(date.minute) / 60.0
-        + float(date.second) / 3600.0
-        + time_delta
-    )
-    time_ls = np.where(time_ls < 0, time_ls + 24, time_ls)
-    time_ls = np.where(time_ls >= 24, time_ls % 24, time_ls)
-    return time_ls * 3600
 
 
 def convert_to_rh(

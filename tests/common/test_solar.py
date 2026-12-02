@@ -516,6 +516,13 @@ def test_compute_diffuse_fraction():
         ),
         pytest.param(
             dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
+            np.full((2, 1), -74),
+            np.full((2, 1), 40),
+            None,
+            np.full((2, 2), 25416.05),
+        ),
+        pytest.param(
+            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
             -74,
             40,
             4326,
@@ -528,6 +535,20 @@ def test_compute_diffuse_fraction():
             32618,
             25416.05,
         ),
+        pytest.param(
+            dt.datetime(2026, 6, 29, 0, 0, 0, tzinfo=dt.UTC),
+            0,
+            40,
+            4326,
+            86214.753074,
+        ),
+        pytest.param(
+            dt.datetime(2026, 12, 10, 23, 58, 0, tzinfo=dt.UTC),
+            0,
+            40,
+            4326,
+            265.800716,
+        ),
     ],
 )
 def test_convert_to_local_time(date, x, y, crs, expected):
@@ -535,4 +556,41 @@ def test_convert_to_local_time(date, x, y, crs, expected):
     Test function for converting to local time
     """
     res = solar.convert_to_local_time(date, x, y, crs)
+    np.testing.assert_almost_equal(res, expected, decimal=0)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize(
+    ("date", "x", "y", "crs", "expected"),
+    [
+        pytest.param(
+            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
+            -74,
+            40,
+            None,
+            25440.0,
+        ),
+        pytest.param(
+            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
+            -74,
+            40,
+            4326,
+            25440.0,
+        ),
+        pytest.param(
+            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
+            585360,
+            4428236,
+            32618,
+            25440.0,
+        ),
+    ],
+)
+def test_convert_to_local_time_simple_version(
+    date, x, y, crs, expected
+) -> None:
+    """
+    Test function for converting to local time
+    """
+    res = solar.convert_to_local_time_simple_version(date, x, y, crs)
     np.testing.assert_almost_equal(res, expected, decimal=0)

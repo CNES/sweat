@@ -291,23 +291,71 @@ def convert_to_local_time(
     local_time = _to_localtime(
         date, np.deg2rad(np.mean(lat)), np.deg2rad(np.mean(lon))
     )
-    # local standard meridian time
+    # local standard meridian time (in hours)
     delta_utc = local_time.utcoffset().total_seconds() // 3600  # type: ignore
     lstm = 15 * delta_utc
     # time correction factor (in minutes)
     tc = 4 * (lon - lstm) + _equation_of_time_milne(date)
-    # time after local midnight
-    midnight = dt.datetime.combine(
-        local_time.date(), dt.time(0), tzinfo=local_time.tzinfo
-    )
+    # define midnight
+    midnight = local_time.replace(hour=0, minute=0, second=0, microsecond=0)
+    # Compute delta since midnight
     delta_time = local_time - midnight
-    # local solar time (in hours)
+    # local solar time (in seconds)
     f = np.vectorize(
-        lambda x: (
-            (delta_time + dt.timedelta(hours=x) / 60.0).total_seconds() / 3600
-        )
+        lambda x: (delta_time + dt.timedelta(hours=x) / 60.0).total_seconds()
     )
     time_ls = f(tc)
+    # Handle limiting cases
+    time_ls = np.where(time_ls < 0, time_ls + 86400, time_ls)
+    return np.where(time_ls >= 24, time_ls % 86400, time_ls)
+
+
+def convert_to_local_time_simple_version(
+    date: dt.datetime,
+    x: npt.ArrayLike,
+    y: npt.ArrayLike,
+    crs: CRS | None = None,
+) -> npt.NDArray:
+    """
+    Converting time from UTC to local solar time (in seconds)
+
+    Parameters
+    ----------
+    date: np.array_like
+        List of dates
+    x : np.array_like
+        X coordinate / Longitude (in degrees)
+    y : np.array_like
+        Y coordinate / Latitude (in degrees)
+    crs : pyproj.CRS
+        Coordinate Reference System
+
+    Returns
+    -------
+    local_time: np.array
+        Local solar time
+    """
+    # Convert to lat/lon
+    if crs is None:
+        crs = CRS(4326)
+    x_grid, y_grid = np.meshgrid(x, y)
+    if np.isscalar(x) and np.isscalar(y):
+        x_grid = x  # type: ignore
+        y_grid = y  # type: ignore
+    # Convert to lat/lon
+    transformer = Transformer.from_crs(crs, "EPSG:4326", always_xy=True)
+    # Apply transformation to the grid
+    lon, _ = transformer.transform(x_grid, y_grid)
+    # Time delta
+    time_delta = lon / 15.0
+    time_ls = (
+        float(date.hour)
+        + float(date.minute) / 60.0
+        + float(date.second) / 3600.0
+        + time_delta
+    )
+    time_ls = np.where(time_ls < 0, time_ls + 24, time_ls)
+    time_ls = np.where(time_ls >= 24, time_ls % 24, time_ls)
     return time_ls * 3600
 
 

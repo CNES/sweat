@@ -17,11 +17,11 @@ from sweat.common.flux import (
     create_net_radiation,
     get_radiation_variables,
 )
+from sweat.common.solar import convert_to_local_time
 from sweat.common.types import ETVar
 from sweat.logging import LoggerManager
 from sweat.stic.convert import (
     convert_kelvin_to_celsius,
-    convert_to_local_time,
     convert_to_rh,
 )
 from sweat.stic.registry import DEFAULT_VERSION, MODEL_REGISTRY

@@ -1,47 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Copyright (C) 2025 CESBIO / Centre National d'Etudes Spatiales
 
-import datetime as dt
 
 import numpy as np
 import pytest
 
 from sweat.stic import convert
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize(
-    ("date", "x", "y", "crs", "expected"),
-    [
-        pytest.param(
-            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
-            -74,
-            40,
-            None,
-            25440.0,
-        ),
-        pytest.param(
-            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
-            -74,
-            40,
-            4326,
-            25440.0,
-        ),
-        pytest.param(
-            dt.datetime(2025, 6, 16, 12, 0, 0, tzinfo=dt.UTC),
-            585360,
-            4428236,
-            32618,
-            25440.0,
-        ),
-    ],
-)
-def test_convert_to_local_time(date, x, y, crs, expected) -> None:
-    """
-    Test function for converting to local time
-    """
-    res = convert.convert_to_local_time(date, x, y, crs)
-    np.testing.assert_almost_equal(res, expected, decimal=0)
 
 
 @pytest.mark.unit
