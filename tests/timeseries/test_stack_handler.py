@@ -266,7 +266,7 @@ def test_fill_radiation_missing() -> None:
     )
     filled_data = sth.fill_radiation_missing(data, dem=None)
     np.testing.assert_allclose(
-        filled_data.values, np.array([[35275114.436], [35297798.513]])
+        filled_data.values, np.array([[35505707.761339], [35528172.985474]])
     )
 
 
@@ -316,7 +316,7 @@ def test_fill_radiation_missing_with_dem() -> None:
     )
     filled_data = sth.fill_radiation_missing(data, dem)
     np.testing.assert_allclose(
-        filled_data.values, np.array([[34050036.737489], [34077366.434024]])
+        filled_data.values, np.array([[34272262.655225], [34299778.280229]])
     )
 
 

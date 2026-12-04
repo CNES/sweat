@@ -848,11 +848,12 @@ def _toa_daily_irradiance(
     cosh0 = -np.tan(lat) * np.tan(delta)
     if cosh0 > 1:
         # The sun never rises on this location (on the specified date)
-        cosh0 = 0.0
-    if cosh0 < -1:
+        h0 = 0.0
+    elif cosh0 < -1:
         # The sun never sets on this location (on the specified date)
-        cosh0 = np.pi
-    h0 = np.arccos(-np.tan(lat) * np.tan(delta))
+        h0 = np.pi
+    else:
+        h0 = np.arccos(-np.tan(lat) * np.tan(delta))
 
     return (
         24.0
@@ -1075,12 +1076,14 @@ def compute_daily_toa_solar_radiation(
     delta = _declination_angle(date)
     # Sunrise angle (in radians)
     sunrise_angle = np.min(_sunrise_angle(date, lat_rad))
-    # Integration with 15 minutes interval (15° per hour)
-    hstep = np.deg2rad(15 / 4)  # 15 minutes
+    # Integration with 5 minutes interval (15° per hour)
+    hstep = np.deg2rad(15 / 12)  # 5 minutes
     nbsteps = int(np.ceil(-2 * sunrise_angle / hstep))
     hsteps = np.linspace(
         sunrise_angle, -sunrise_angle, num=nbsteps, endpoint=True
     )
+    if len(hsteps) < 2:
+        return np.zeros_like(lat)
 
     def _partial(h):
         sza_rad = _sun_zenith_angle(lat_rad, h, delta)
